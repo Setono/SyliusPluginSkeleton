@@ -29,7 +29,7 @@ Enjoy!
     php init
     (cd tests/Application && yarn install)
     (cd tests/Application && yarn build)
-    (cd tests/Application && bin/console assets:install)
+    (cd tests/Application && bin/console assets:install --symlink)
     
     (cd tests/Application && bin/console doctrine:database:create)
     (cd tests/Application && bin/console doctrine:schema:create)

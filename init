@@ -166,7 +166,7 @@ use Symfony\Component\Process\Process;
         $setupCommands = [
             'Installing frontend dependencies' => ['yarn', 'install'],
             'Building frontend assets'         => ['yarn', 'build'],
-            'Installing Symfony assets'        => ['php', 'bin/console', 'assets:install'],
+            'Installing Symfony assets'        => ['php', 'bin/console', 'assets:install', '--symlink'],
             'Creating database'                => ['php', 'bin/console', 'doctrine:database:create', '--if-not-exists'],
             'Creating database schema'         => ['php', 'bin/console', 'doctrine:schema:create'],
             'Loading fixtures'                 => ['php', 'bin/console', 'sylius:fixtures:load', '-n'],
@@ -199,7 +199,7 @@ use Symfony\Component\Process\Process;
             $io->section('Next steps');
             $io->listing([
                 '(cd tests/Application && yarn install && yarn build)',
-                '(cd tests/Application && bin/console assets:install)',
+                '(cd tests/Application && bin/console assets:install --symlink)',
                 '(cd tests/Application && bin/console doctrine:database:create --if-not-exists)',
                 '(cd tests/Application && bin/console doctrine:schema:create)',
                 '(cd tests/Application && bin/console sylius:fixtures:load -n)',
