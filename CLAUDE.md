@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Setono Sylius Plugin Skeleton — the template Setono's Sylius plugins are created from. PHP 8.3+, Symfony 6.4/7.4, Sylius 2.3+. After cloning, run `php init` to interactively rename all placeholder names (Acme/Example) to your vendor/plugin names.
+Setono Sylius Plugin Skeleton — the template Setono's Sylius plugins are created from. PHP 8.3+, Symfony 6.4/7.4, Sylius 2.3+. After cloning, run `php init` to interactively rename all placeholder names (Acme/Example) to your vendor/plugin names. It also replaces this file with a short `CLAUDE.md` for the new plugin, which links here.
 
 This file holds the plugin conventions for Sylius 2. Every plugin built from the skeleton follows it, and so does the skeleton itself. Names below use the skeleton's placeholders (`AcmeSyliusExamplePlugin`, `acme_sylius_example`): read them as the plugin's own. A plugin's own `CLAUDE.md` holds only what is specific to that plugin, and lists each deliberate difference from these conventions, with its reason, under "Deviations from the plugin skeleton". Any other difference is drift: bring the plugin in line.
 

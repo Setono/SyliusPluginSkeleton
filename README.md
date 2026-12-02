@@ -37,6 +37,9 @@ Enjoy!
     (cd tests/Application && bin/console sylius:fixtures:load -n)
     ```
    
+   `php init` renames the placeholder names to your vendor and plugin names, and replaces `CLAUDE.md` with a short
+   one for your plugin that links to this skeleton's `CLAUDE.md`, which holds the conventions Setono's plugins follow.
+
 4. Start your local PHP server: `symfony serve` (see https://symfony.com/doc/current/setup/symfony_server.html for docs)
 
 To be able to set up a plugin's database, remember to configure you database credentials in `tests/Application/.env` and `tests/Application/.env.test`.

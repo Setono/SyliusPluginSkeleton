@@ -139,6 +139,22 @@ use Symfony\Component\Process\Process;
 
         replaceInFile('infection.json5', ['2.3.x' => $branch]);
 
+        // The skeleton's CLAUDE.md holds the conventions every plugin follows, so the plugin links to it rather than
+        // keeping a copy that drifts. The link names no branch, so it survives the skeleton's branches changing
+        $io->text('Writing CLAUDE.md…');
+        file_put_contents('CLAUDE.md', <<<MARKDOWN
+            # {$vendor} {$pluginNameWithSuffix}
+
+            _What it is: one or two sentences on what the plugin does for a Sylius shop._
+
+            This plugin follows the plugin conventions in the [Setono Sylius plugin skeleton's CLAUDE.md](https://github.com/Setono/SyliusPluginSkeleton/blob/HEAD/CLAUDE.md). Read them on the skeleton's branch for this plugin's Sylius major.
+
+            ## Deviations from the plugin skeleton
+
+            None yet. Each deliberate difference from the conventions goes here, with its reason.
+
+            MARKDOWN);
+
         $io->text('Renaming classes and config files…');
         rename('src/DependencyInjection/AcmeSyliusExampleExtension.php', sprintf('src/DependencyInjection/%s%sExtension.php', $vendor, $pluginName));
         rename('src/AcmeSyliusExamplePlugin.php', sprintf('src/%s%s.php', $vendor, $pluginNameWithSuffix));
