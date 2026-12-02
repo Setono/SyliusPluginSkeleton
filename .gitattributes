@@ -15,5 +15,4 @@
 /phpstan.neon                        export-ignore
 /phpunit.xml.dist                    export-ignore
 /rector.php                          export-ignore
-/sylius-v1-to-v2-upgrade-playbook.md export-ignore
 /tests                               export-ignore
