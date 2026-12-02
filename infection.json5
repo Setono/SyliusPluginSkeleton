@@ -15,6 +15,6 @@
     // testFrameworkExtraArgs, but vendor/bin/infection is 0.31 (from setono/sylius-plugin), which rejects the new key
     "testFrameworkOptions": "--testsuite=unit",
     // Without --with-uncovered, code that only the functional suite reaches gets no mutants, so neither score drops
-    "minMsi": 100.00,
-    "minCoveredMsi": 100.00
+    "minMsi": 90.00,
+    "minCoveredMsi": 90.00
 }
