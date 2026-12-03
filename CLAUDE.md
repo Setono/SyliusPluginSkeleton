@@ -89,7 +89,7 @@ The skeleton leaves these out. A plugin adds each one the first time a task need
   - Tests extend `Playwright\Symfony\Test\PlaywrightTestCase`. Put them in `tests/Browser/` with a `browser` testsuite in `phpunit.xml.dist`.
   - The test's own kernel handles the browser's requests, with no web server, so a test sees the data it creates. Install the database-writes bundle below along with it.
   - **Bundle assets:** the asset bridge serves only the URL prefixes in `playwright.assets.prefixes` (default `/assets`, `/build` and `/_framework/ux`). When the plugin ships files in `src/Resources/public/`, add `/bundles` to the list in `tests/Application/config/packages/playwright.yaml`. Before the suite runs, locally and in CI, copy the files with `tests/Application/bin/console assets:install`, and copy them again after they change. This is the one place the test application copies assets instead of linking them: the bridge serves only files whose real path is inside the test app's `public/`, so a `--symlink` install serves nothing.
-  - **CI:** add a `browser-tests` job to `.github/workflows/build.yaml`. It starts MySQL and creates the schema and loads the fixtures like the `functional-tests` job. It sets up Node 20 with `actions/setup-node` (the test application's assets need 20 or lower, and Playwright needs 20 or higher) and builds the assets with `yarn install` and `yarn build`. Then it runs `assets:install` (when the plugin ships public files), `vendor/bin/playwright-install --with-deps chromium` and `vendor/bin/phpunit --testsuite=browser`. Limit the `code-coverage` job to `--testsuite=unit,functional`, because it installs no browsers.
+  - **CI:** add a `browser-tests` job to `.github/workflows/build.yaml`. It runs MySQL, creates the schema and loads the fixtures like the `functional-tests` job. It sets up Node 20 with `actions/setup-node` (the test application's assets need 20 or lower, and Playwright needs 20 or higher) and builds the assets with `yarn install` and `yarn build`. Then it runs `assets:install` (when the plugin ships public files), `vendor/bin/playwright-install --with-deps chromium` and `vendor/bin/phpunit --testsuite=browser`. Limit the `code-coverage` job to `--testsuite=unit,functional`, because it installs no browsers.
 - **Database writes in tests:** install `dama/doctrine-test-bundle` so each test runs in a transaction that is rolled back.
   - Register `DAMA\DoctrineTestBundle\DAMADoctrineTestBundle::class => ['test' => true]` in `tests/Application/config/bundles.php`, and its PHPUnit extension (`<extensions><extension class="DAMA\DoctrineTestBundle\PHPUnit\PHPUnitExtension"/></extensions>`) in `phpunit.xml.dist`.
   - The bundle needs savepoints, which DBAL 3, the version Sylius 1.14 requires, leaves off. So the test application's `config/packages/doctrine.yaml` sets `doctrine.dbal.use_savepoints: true`.
@@ -301,10 +301,10 @@ The `build` workflow (`.github/workflows/build.yaml`) runs on pull requests and 
 - **Dependency analysis:** with `require-dev` removed.
 - **Static code analysis:** PHPStan.
 - **Unit tests:** the `unit` suite.
-- **Functional tests:** starts MySQL, runs `lint:container`, creates the schema, runs `doctrine:schema:validate`, loads the fixtures and runs the `functional` suite.
+- **Functional tests:** runs `lint:container`, creates the schema, runs `doctrine:schema:validate`, loads the fixtures and runs the `functional` suite.
 - **Mutation tests:** Infection on the `unit` suite, without a database.
 - **Code coverage:** sets up the test application's database like the functional tests do, runs every suite with pcov and uploads the coverage to Codecov.
 
 The Roave backwards compatibility check is a separate workflow (`backwards-compatibility-check.yaml`) that runs on pull requests.
 
-The setup every job needs, such as starting MySQL, lives in `build.yaml` itself. Leave `runs-on` at `ubuntu-latest`, and when touching a workflow, use the newest major of each action.
+The setup every job needs lives in `build.yaml` itself. A job that needs MySQL runs it as a `mysql:8.0` service container, because runner images don't reliably ship MySQL (`ubuntu-latest` is Ubuntu 26.04, which has none). Leave `runs-on` at `ubuntu-latest`, and when touching a workflow, use the newest major of each action.

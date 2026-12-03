@@ -220,10 +220,18 @@ jobs:
                 symfony:
                     - "~6.4.0"
 
-        steps:
-            -   name: "Start MySQL"
-                run: "sudo /etc/init.d/mysql start"
+        # Runner images don't reliably ship MySQL (ubuntu-latest is Ubuntu 26.04, which has none), so it runs from the
+        # official image. The health check pings over TCP, which the image's temporary initialisation server doesn't listen on
+        services:
+            mysql:
+                image: "mysql:8.0"
+                env:
+                    MYSQL_ROOT_PASSWORD: "root"
+                ports:
+                    - "3306:3306"
+                options: "--health-cmd=\"mysqladmin ping --host=127.0.0.1 --user=root --password=root\" --health-interval=5s --health-timeout=5s --health-retries=30"
 
+        steps:
             -   name: "Checkout"
                 uses: "actions/checkout@v7"
 
@@ -307,10 +315,18 @@ jobs:
                 dependencies:
                     - "highest"
 
-        steps:
-            -   name: "Start MySQL"
-                run: "sudo /etc/init.d/mysql start"
+        # Runner images don't reliably ship MySQL (ubuntu-latest is Ubuntu 26.04, which has none), so it runs from the
+        # official image. The health check pings over TCP, which the image's temporary initialisation server doesn't listen on
+        services:
+            mysql:
+                image: "mysql:8.0"
+                env:
+                    MYSQL_ROOT_PASSWORD: "root"
+                ports:
+                    - "3306:3306"
+                options: "--health-cmd=\"mysqladmin ping --host=127.0.0.1 --user=root --password=root\" --health-interval=5s --health-timeout=5s --health-retries=30"
 
+        steps:
             -   name: "Checkout"
                 uses: "actions/checkout@v7"
 
