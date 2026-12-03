@@ -7,4 +7,4 @@ acme_sylius_example_shop:
 
 acme_sylius_example_admin:
     resource: "@AcmeSyliusExamplePlugin/Resources/config/routes/admin.yaml"
-    prefix: /admin
+    prefix: /%sylius_admin.path_name%
