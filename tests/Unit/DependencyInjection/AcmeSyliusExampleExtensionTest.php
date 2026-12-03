@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Acme\SyliusExamplePlugin\Tests\DependencyInjection;
+namespace Acme\SyliusExamplePlugin\Tests\Unit\DependencyInjection;
 
 use Acme\SyliusExamplePlugin\DependencyInjection\AcmeSyliusExampleExtension;
 use Matthias\SymfonyDependencyInjectionTest\PhpUnit\AbstractExtensionTestCase;
@@ -49,6 +49,6 @@ final class AcmeSyliusExampleExtensionTest extends AbstractExtensionTestCase
 
         $resources = array_map(static fn (ResourceInterface $resource): string => (string) $resource, $this->container->getResources());
 
-        self::assertContains(dirname(__DIR__, 2) . '/src/Resources/config/services.xml', $resources);
+        self::assertContains(dirname(__DIR__, 3) . '/src/Resources/config/services.xml', $resources);
     }
 }

@@ -4,5 +4,6 @@
         "."
     ],
     "kernel": "Acme\\SyliusExamplePlugin\\Tests\\Application\\Kernel",
-    "translationDiagnostics": true
+    "translationDiagnostics": true,
+    "releaseMetadata": false
 }
