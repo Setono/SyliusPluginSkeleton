@@ -12,5 +12,6 @@
         }
     },
     "minMsi": 100.00,
-    "minCoveredMsi": 100.00
+    "minCoveredMsi": 100.00,
+    "testFrameworkOptions": "--testsuite=unit"
 }
