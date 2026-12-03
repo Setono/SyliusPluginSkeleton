@@ -297,7 +297,7 @@ Whenever you add, rename or remove a key, do it in every locale file in the same
 
 The `build` workflow (`.github/workflows/build.yaml`) runs on pull requests and on pushes to `1.*.x`, `master` and `main`, and skips changes that only touch Markdown. Most jobs run a matrix of PHP 8.1/8.2/8.3 × Symfony ~6.4 × lowest/highest dependencies. The jobs are:
 
-- **Coding standards:** composer validate/normalize, ECS, Rector, `lint:yaml`, `lint:twig` and `symfony lsp:check` (because `.symfony-lsp.json` exists), on PHP 8.1, the floor, so syntax newer than the floor fails. `lsp:check` fails on a literal translation key that's in no catalogue of its domain (a `TranslatableMessage` with no domain is in `messages`) and on a message whose parameters don't match its translation's placeholders, tests included.
+- **Coding standards:** composer validate/normalize, ECS, Rector, `lint:yaml`, `lint:twig` and `symfony lsp:check` (because `.symfony-lsp.json` exists), on PHP 8.1, the floor, so syntax newer than the floor fails. `lsp:check` fails on a literal translation key that's in no catalogue of its domain (a `TranslatableMessage` with no domain is in `messages`) and on a message whose parameters don't match its translation's placeholders, tests included. `.symfony-lsp.json` sets `releaseMetadata: false`: otherwise Symfony Language Tools checks the project's Symfony branch against `supported_versions` in `symfony.com/releases.json`, which dropped 6.4 when its bug-fix support ended, and refuses to analyse the project.
 - **Dependency analysis:** with `require-dev` removed.
 - **Static code analysis:** PHPStan.
 - **Unit tests:** the `unit` suite.
