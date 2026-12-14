@@ -83,7 +83,7 @@ This is a Symfony bundle structured as a Sylius 2 plugin, with `config/`, `templ
 The skeleton leaves these out. A plugin adds each one the first time a task needs it.
 
 - **Browser tests:** install [playwright-php/playwright-symfony](https://github.com/playwright-php/playwright-symfony) with the plugin's first UI change (see [UI verification](#ui-verification)), and use it rather than Panther or a JavaScript Playwright suite.
-  - Run `composer require --dev playwright-php/playwright-symfony`, then `vendor/bin/playwright-install chromium` (its default browser).
+  - Run `composer require --dev playwright-php/playwright-symfony`, then `vendor/bin/playwright-install chromium` (its default browser). It installs the Playwright server, a Node module, into `vendor/playwright-php/playwright/bin/`, so run it again whenever Composer reinstalls that package. Until then every browser test fails with "The Playwright server is not installed" or "Cannot find module 'playwright'".
   - Register `Playwright\Symfony\PlaywrightSymfonyBundle::class => ['test' => true]` in `tests/Application/config/bundles.php`.
   - Tests extend `Playwright\Symfony\Test\PlaywrightTestCase`. Put them in `tests/Browser/` with a `browser` testsuite in `phpunit.xml.dist`.
   - The test's own kernel handles the browser's requests, with no web server, so a test sees the data it creates. Install the database-writes bundle below along with it.
@@ -206,13 +206,14 @@ The skeleton leaves these out. A plugin adds each one the first time a task need
   - Use `self::assert…()`. Data providers are `public static`.
   - **Use Prophecy for all test doubles** (`ProphecyTrait` and `$this->prophesize()`), never PHPUnit's `createMock()` or `createStub()`.
   - Prophecy doesn't fill in default arguments: a call `$foo->bar()` doesn't match `$foo->bar(false)->shouldBeCalled()`. Prophesy each call as the code makes it, or use `Argument::cetera()`.
+  - Prophecy binds a non-static closure passed to `will()` to the object prophecy, so `$this` inside it is the `ObjectProphecy`, not the test ([CallbackPromise, prophecy v1.27.0](https://github.com/phpspec/prophecy/blob/v1.27.0/src/Prophecy/Promise/CallbackPromise.php#L52-L54)). Make the closure static, and give it what it needs from the test through local variables rather than `$this`.
 - **What to use for each kind of class:**
   - DI extension: `Matthias\SymfonyDependencyInjectionTest\PhpUnit\AbstractExtensionTestCase`.
   - Configuration: `Matthias\SymfonyConfigTest\PhpUnit\ConfigurationTestCaseTrait`.
   - Kernel and web tests: call `restore_exception_handler()` in `tearDown()`.
   - Constraint validators: `ConstraintValidatorTestCase`.
 - **Console commands:** follow https://symfony.com/doc/current/console.html#testing-commands.
-  - **Functional tests:** extend `KernelTestCase` and create `new Application(self::$kernel)`, using the FrameworkBundle `Application`. Get the command with `$application->find('<command name>')` and run it with `CommandTester::execute()`.
+  - **Functional tests:** extend `KernelTestCase` and create `new Application($kernel)`, using the FrameworkBundle `Application`, with the kernel from `self::bootKernel()`, or from `self::getContainer()->get('kernel')` asserted as `KernelInterface` when the test already booted it. Don't pass `self::$kernel`: Symfony 6.4 types it `KernelInterface` in a docblock and 7.4 as `?KernelInterface`, so PHPStan reports passing it as is on 7.4 and narrowing it first on 6.4 ([KernelTestCase v6.4.30](https://github.com/symfony/framework-bundle/blob/v6.4.30/Test/KernelTestCase.php#L33-L36), [KernelTestCase v7.4.0](https://github.com/symfony/framework-bundle/blob/v7.4.0/Test/KernelTestCase.php#L31)). Get the command with `$application->find('<command name>')` and run it with `CommandTester::execute()`.
   - **Unit tests:** construct the command with Prophecy doubles and pass it to `new CommandTester($command)`.
   - **Arguments and options:**
     - Pass options with two dashes, e.g. `'--dry-run' => true`. `InputOption::VALUE_NONE` options take `true`, and array options take an array.
@@ -258,6 +259,8 @@ Writing browser tests that pass on every run:
   - Enter values with `fill()`, `pressSequentially()` or `check()`, after the waits above. A re-render keeps a value only if the Live form saw its `input` or `change` event, so a value set through `evaluate()`, or before the handlers were bound, is replaced by the server's.
   - After a submit, wait for its result, such as `expect($page->locator('[data-test-sylius-flash-message-type="success"]'))->toBeVisible()`. A rejected form comes back on the same URL, so wait for the rejection, `$page->waitForFunction('() => 422 === performance.getEntriesByType("navigation")[0].responseStatus')`, before checking its errors.
   - Bootstrap scrolls smoothly to an anchor. After clicking a link to `#id`, wait until the target has arrived, e.g. by its `getBoundingClientRect().top`.
+- **Redirects:** the browser never receives a redirect. playwright-symfony answers the redirecting request with an empty 204 and then navigates to the target, and on a busy CI runner that navigation can cancel the 204 before Chromium reports it ([playwright-server.js](https://github.com/playwright-php/playwright/blob/v1.6.0/bin/playwright-server.js#L148-L153) and [core.js](https://github.com/playwright-php/playwright/blob/v1.6.0/bin/lib/core.js#L221-L249), playwright-php/playwright v1.6.0). Assert a redirect by its request event, and wait for responses only from the final URL.
+- **Uploads:** a native `multipart/form-data` submit reaches the kernel with an empty file, because playwright-symfony answers requests through Chromium's request interception ([playwright-php/playwright-symfony#70](https://github.com/playwright-php/playwright-symfony/issues/70)). A form the browser suite uploads through sends its file with `fetch()` and `FormData`, and still works as a plain form post without JavaScript.
 - **Data:** clear the entity manager after creating the data and before the page reads it. The page then loads translatable entities through Doctrine, which sets the locale their translations are read in; one still in the identity map has none, and the page fails with "No locale has been set". To check out as a logged-in customer, give the cart its customer with `setCustomerWithAuthorization()`, because the cart context ignores a customer's cart that a guest created.
 - **Hooks:** elements a test needs get a hook through `{{ sylius_test_html_attribute('name', value) }}`, never a raw `data-test-*` attribute.
 - **Assets:** a file outside the bridge's prefixes is a 404 that fails no test on its own, so assert that an image has loaded (`naturalWidth > 0`) before measuring it.
@@ -281,8 +284,10 @@ Writing browser tests that pass on every run:
   - Infection runs only the tests that coverage credits with a line. A test whose call into a file only ever ends in an exception thrown out of it gets no line there, so a mutant it would kill can show as escaped. Apply such a mutant by hand and run the test before writing more tests for it.
 - **composer-dependency-analyser** runs in CI with `require-dev` removed, so it sees the split `sylius/*` packages. Every package used in `src/` or `config/` must be in `require`, and every ignore needs a comment explaining why.
   - That includes each split Sylius package whose classes the code uses (`instanceof`, a type, `new`, a static call; a docblock-only use doesn't count).
+  - It checks PHP extensions too: a class, function or constant from an extension (`ZipArchive`, `filter_var()`) needs its `ext-*` in `require` (`ext-zip`, `ext-filter`).
   - A `require` package the code uses only through configuration, never as a PHP symbol, is reported unused: remove it from `require` rather than ignoring it.
   - Act on CI's result. Locally, the require-dev `sylius/sylius` replaces the split packages, so the analyser reports them as shadow or unused dependencies, and ignores for that would never apply in CI. To reproduce CI, run it in a scratch clone after `composer config --unset require-dev` and `composer update`.
+  - Only those `sylius/*` findings are local noise. Read the whole local output, never just its tail: a real finding prints among them, such as an `ext-filter` shadow dependency from `filter_var()`.
 - **Dependencies:**
   - `require` lists each split Sylius package the code uses, never `sylius/sylius`, with the floor at the Sylius minor the branch targets (`sylius/core-bundle: ^2.3` on `2.3.x`): the test application runs only that minor, and the static-code-analysis and dependency-analysis jobs, which install without `sylius/sylius`, resolve exactly the floor on the lowest dependencies. `require-dev` pins `sylius/sylius` to one patch range (`~2.3.3`) for the test application, never to a union of ranges.
   - Allow only versions CI can install next to that pin: leave a major out rather than declare one the test application can't run.
@@ -292,7 +297,7 @@ Writing browser tests that pass on every run:
   - Prefer a floor on the fixed package (e.g. `gedmo/doctrine-extensions: ^3.22.2`) over holding back other packages.
   - The commit explains why the pin exists and when it can go.
   - `symfony/var-exporter: ^6.4 || ^7.4`: var-exporter 8 has no lazy ghosts, so ORM 3 throws "Symfony LazyGhost is not available" unless native lazy objects are on, and DoctrineBundle 2, which Sylius 2.3 still allows, leaves them off. Without Flex's `extra.symfony.require`, nothing stops Composer from installing var-exporter 8 next to Symfony 7.4 on PHP 8.4. Sylius-Standard sets that key, so applications are safe, but a plugin isn't. CI holds Symfony to one minor through `SYMFONY_REQUIRE`, so it doesn't catch this. ([ProxyFactory, doctrine/orm 3.6.7](https://github.com/doctrine/orm/blob/3.6.7/src/Proxy/ProxyFactory.php#L156-L168), [doctrine/orm#12308](https://github.com/doctrine/orm/issues/12308))
-- **Lowest dependencies:** before pushing dependency changes, sanity-check them with `composer update --prefer-lowest && composer analyse && composer phpunit`.
+- **Lowest dependencies:** before pushing dependency changes, sanity-check them with `composer update --prefer-lowest && composer analyse && composer phpunit`. That resolves more freely than CI. Each CI lane on the lowest dependencies holds Symfony to one minor through Symfony Flex's `SYMFONY_REQUIRE`, with Flex installed globally, and the plugin doesn't require Flex itself. To reproduce a lane, copy `composer.json` alone into a scratch directory and run `SYMFONY_REQUIRE='~7.4.0' composer update --prefer-lowest --prefer-stable` there, with a throwaway `COMPOSER_HOME` that has `symfony/flex` installed and allowed globally. The scratch copy leaves the checkout's `vendor/` as it is.
 - **Composer:** run `composer normalize` after `composer require`. `composer validate --strict` must pass.
 
 ## Translations
@@ -305,13 +310,13 @@ Plugins built from this skeleton should be translated into the following locales
 
 Translation files live in `translations/` and follow Symfony's `<domain>.<locale>.yaml` naming, in the `messages`, `flashes` and `validators` domains. Keys are namespaced by the extension alias (`acme_sylius_example.ui.*`, `acme_sylius_example.form.*`).
 
-Whenever you add, rename or remove a key, do it in every locale file in the same change, not just `en`. Keep brand names and `{{ placeholders }}` untranslated, and use `no` (not `nb`) for Norwegian.
+Whenever you add, rename or remove a key, do it in every locale file in the same change, not just `en`. Keep brand names and `{{ placeholders }}` untranslated, and use `no` (not `nb`) for Norwegian: Symfony's translator falls back from both `nb` and `nn` to `no` ([parents.json, symfony/translation v7.4.0](https://github.com/symfony/translation/blob/v7.4.0/Resources/data/parents.json#L140-L141)).
 
 ## CI
 
 CI uses the `setono/sylius-plugin/*@v2` composite actions. The `build` workflow runs on pull requests and on pushes to version branches only (`[0-9]+.x` and `[0-9]+.[0-9]+.x`), because an unfiltered push trigger runs every job twice on a pull request. Most jobs run a matrix of PHP 8.3/8.4/8.5 × Symfony ~6.4/~7.4 × lowest/highest dependencies. The jobs that build the test application's assets pass `node-version: "24"`, because the actions default to Node 20, which `@sylius-ui/admin` 2.3 rejects. The jobs are:
 
-- **Backwards compatibility:** Roave BC check, pull requests only.
+- **Backwards compatibility:** Roave BC check, pull requests only. The checker installs each side without a lock file, and Composer resolves `require-dev` along with `require`, so the `sylius/sylius` pin decides what both sides read. A change that moves the pin to a new Sylius minor can bring a new major of a shared dependency into the head side only, and the check then reports breaks in methods the plugin's interfaces inherit from it. Those breaks aren't the plugin's own.
 - **Coding standards:** composer validate/normalize, ECS, Rector, `lint:yaml`, `lint:twig`, and `symfony lsp:check` (because `.symfony-lsp.json` exists). It passes `php-version: "8.3"`, because the action defaults to PHP 8.2, which can't install Sylius 2.3. `lsp:check` fails on a literal translation key that's in no catalogue of its domain (a `TranslatableMessage` with no domain is in `messages`) and on a message whose parameters don't match its translation's placeholders, tests included.
 - **Dependency analysis.**
 - **Static code analysis:** PHPStan.
